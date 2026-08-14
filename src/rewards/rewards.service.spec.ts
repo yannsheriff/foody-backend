@@ -406,6 +406,30 @@ describe('RewardsService — tirage adaptatif (Phase 4)', () => {
     expect(ratingOf(amb.id)).toBeLessThanOrEqual(1550);
   });
 
+  it('retire les défis « saisie » dès ~2 victoires (ELO ≥ 1050)', async () => {
+    // 2 victoires accessibles consécutives = 1000 + 2×25 = 1050 pile.
+    const weekly = [wonWeeksAgo(2, 'accessible'), wonWeeksAgo(1, 'accessible')];
+    // Le tirage est déterministe par userId — on balaie large pour prouver
+    // que l'exclusion tient quel que soit le hash.
+    for (let userId = 1; userId <= 40; userId++) {
+      const { service } = mkService({ weekly });
+      const r = await service.getRewards(userId, NOW);
+      for (const o of r.week.offers!) {
+        expect(o.kindId).not.toBe('saisie');
+      }
+    }
+  });
+
+  it('sous le seuil (nouveau venu), la saisie reste proposable', async () => {
+    let seen = false;
+    for (let userId = 1; userId <= 40; userId++) {
+      const { service } = mkService({});
+      const r = await service.getRewards(userId, NOW);
+      if (r.week.offers!.some((o) => o.kindId === 'saisie')) seen = true;
+    }
+    expect(seen).toBe(true);
+  });
+
   it('un échec fait retomber les offres tout de suite (montée lente, descente rapide)', async () => {
     // 2 victoires accessibles puis 1 échec : 1000 +25 +25 −50 = 1000 (plancher).
     const { weekStart } = weekBounds(NOW);

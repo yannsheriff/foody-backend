@@ -281,6 +281,12 @@ export class RewardsService {
 
   // ─── Offers ───────────────────────────────────────────────
 
+  // Dès ~2 défis gagnés (2 accessibles = 1000 + 2×25), noter n'est plus un
+  // défi : les défis « remplissage » (kind `saisie`) sortent du tirage. Si
+  // l'ELO retombe sous le seuil (échecs, semaines sautées), ils reviennent —
+  // le filet de sécurité se réarme tout seul.
+  private static readonly SAISIE_RETIRE_ELO = 1050;
+
   // Tirage adaptatif (Phase 4) : bandes centrées sur l'ELO rejoué (montée
   // lente, descente rapide — « toujours faisable »), pondération douce par la
   // saison du mois (×2) et l'intention d'onboarding (×2, cumulable). Toujours
@@ -309,6 +315,8 @@ export class RewardsService {
     const baseFilter = (excludeKind: WeeklyKind | null) => {
       let pool = WEEKLY_CATALOG.filter((c) => c.id !== lastId);
       if (!weekendFeasible) pool = pool.filter((c) => c.kind !== 'weekend');
+      if (elo >= RewardsService.SAISIE_RETIRE_ELO)
+        pool = pool.filter((c) => c.kind !== 'saisie');
       if (excludeKind) pool = pool.filter((c) => c.kind !== excludeKind);
       return pool;
     };
