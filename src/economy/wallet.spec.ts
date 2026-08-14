@@ -1,9 +1,5 @@
 import { CoinTransaction, FreezeConsumption } from '@prisma/client';
-import {
-  activeFreezePurchasedAt,
-  computeBalance,
-  freezeStock,
-} from './wallet';
+import { activeFreezePurchasedAt, computeBalance, freezeStock } from './wallet';
 
 const tx = (over: Partial<CoinTransaction>): CoinTransaction =>
   ({
@@ -68,9 +64,9 @@ describe('activeFreezePurchasedAt', () => {
     expect(activeFreezePurchasedAt(txns, [])?.toISOString()).toBe(
       '2026-07-20T10:00:00.000Z',
     );
-    expect(
-      activeFreezePurchasedAt(txns, [consumption()])?.toISOString(),
-    ).toBe('2026-07-22T10:00:00.000Z');
+    expect(activeFreezePurchasedAt(txns, [consumption()])?.toISOString()).toBe(
+      '2026-07-22T10:00:00.000Z',
+    );
   });
   it('null sans gel en réserve', () => {
     expect(activeFreezePurchasedAt([], [])).toBeNull();

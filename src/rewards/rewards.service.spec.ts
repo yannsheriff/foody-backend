@@ -230,6 +230,67 @@ describe('RewardsService · lazy resolution', () => {
   });
 });
 
+describe('RewardsService · résolution anticipée (mid-week)', () => {
+  function dayInWeek(offset: number): Date {
+    return new Date(
+      WEEK.weekStart.getTime() + offset * 86_400_000 + 12 * 3_600_000,
+    );
+  }
+
+  it('passe le défi en won dès que prog ≥ target, sans attendre dimanche', async () => {
+    // Lun+Mar+Mer qualifiants, target 3 — mercredi 10h la victoire est acquise.
+    const days = [0, 1, 2].map((o) => mkDay({ date: dayInWeek(o) }));
+    const weekly = [
+      mkWeekly({ challenge_id: 'w-saisie-3', target: 3, flavor: 'ambitious' }),
+    ];
+    const { service, prisma } = mkService({ days, weekly });
+    const r = await service.getRewards(1, NOW);
+    expect(prisma.weeklyChallenge.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'won', reward_points: 10 }),
+      }),
+    );
+    // Le défi gagné reste LE défi de la semaine — pas de re-proposition d'offres.
+    expect(r.week.offers).toBeNull();
+    expect(r.week.challenge).toMatchObject({ status: 'won', prog: 3 });
+    // Et la célébration est servie tout de suite.
+    expect(r.week.justResolved).toMatchObject({
+      won: true,
+      rewardPoints: 10,
+      isoWeek: WEEK.isoWeek,
+    });
+  });
+
+  it("ne résout jamais un échec en cours de semaine (l'échec attend dimanche)", async () => {
+    const days = [0].map((o) => mkDay({ date: dayInWeek(o) }));
+    const weekly = [mkWeekly({ challenge_id: 'w-saisie-3', target: 3 })];
+    const { service, prisma } = mkService({ days, weekly });
+    const r = await service.getRewards(1, NOW);
+    expect(prisma.weeklyChallenge.update).not.toHaveBeenCalled();
+    expect(r.week.challenge).toMatchObject({ status: 'active', prog: 1 });
+  });
+
+  it('fige la barre à l’objectif une fois le défi résolu (pas de 5/3)', async () => {
+    const days = [0, 1, 2, 3, 4].map((o) => mkDay({ date: dayInWeek(o) }));
+    const weekly = [
+      mkWeekly({
+        challenge_id: 'w-saisie-3',
+        target: 3,
+        status: 'won',
+        reward_points: 5,
+        resolved_at: dayInWeek(2),
+      }),
+    ];
+    const { service } = mkService({ days, weekly });
+    const r = await service.getRewards(1, NOW);
+    expect(r.week.challenge).toMatchObject({
+      status: 'won',
+      prog: 3,
+      target: 3,
+    });
+  });
+});
+
 describe('RewardsService · badges (backfill + monthly)', () => {
   it('backfills a legacy achievement from day history with its real date', async () => {
     // 7 consecutive on-time days → unlocks « constance » (streak 7)

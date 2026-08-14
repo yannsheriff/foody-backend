@@ -44,7 +44,10 @@ export class ActiveWeeklyDto {
   prog!: number;
   @ApiProperty({ description: 'Objectif (proraté au choix)', example: 3 })
   target!: number;
-  @ApiProperty({ description: 'Points si gagné dimanche', example: 10 })
+  @ApiProperty({
+    description: 'Points si le défi est gagné (résolu dès l’objectif atteint)',
+    example: 10,
+  })
   rewardPoints!: number;
   @ApiProperty({ enum: ['active', 'won', 'lost'], example: 'active' })
   status!: string;

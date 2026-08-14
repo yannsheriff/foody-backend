@@ -164,7 +164,10 @@ export class RewardsService {
   }
 
   // Flip elapsed `active` weeks to won/lost, crediting reward points. Frozen
-  // afterwards: editing an old day never revokes a resolved week.
+  // afterwards: editing an old day never revokes a resolved week. Une victoire
+  // est résolue par ANTICIPATION dès que l'objectif est atteint en cours de
+  // semaine (récompense immédiate, victoire figée) ; l'échec, lui, attend
+  // toujours la fin de la semaine.
   private async resolveElapsed(
     userId: number,
     weekly: WeeklyChallenge[],
@@ -174,16 +177,25 @@ export class RewardsService {
     const out = [...weekly];
     for (const row of weekly) {
       if (row.status !== 'active') continue;
-      if (new Date(row.week_end).getTime() >= now.getTime()) continue;
       const def = weeklyById(row.challenge_id);
       if (!def) continue;
-      const { won } = resolveWeekly(
-        def,
-        row.target,
-        days,
-        new Date(row.week_start),
-        new Date(row.week_end),
-      );
+      const elapsed = new Date(row.week_end).getTime() < now.getTime();
+      const won = elapsed
+        ? resolveWeekly(
+            def,
+            row.target,
+            days,
+            new Date(row.week_start),
+            new Date(row.week_end),
+          ).won
+        : countQualifyingDays(
+            def,
+            days,
+            new Date(row.week_start),
+            new Date(row.week_end),
+            now,
+          ) >= row.target;
+      if (!elapsed && !won) continue; // semaine en cours, rien d'acquis encore
       const reward = won ? FLAVOR_POINTS[row.flavor as WeeklyFlavor] : null;
       const updated = await this.prisma.weeklyChallenge.update({
         where: { id: row.id },
@@ -395,10 +407,10 @@ export class RewardsService {
     const daysLeft = daysLeftInWeek(now);
     const jr = this.latestResolved(state.weekly);
     const justResolved = jr ? this.toJustResolved(jr) : null;
-    const current =
-      state.weekly.find(
-        (w) => w.iso_week === isoWeek && w.status === 'active',
-      ) ?? null;
+    // N'importe quel statut : un défi gagné par anticipation reste LE défi de
+    // la semaine (carte « remporté ») — sans ça, la réponse re-proposerait des
+    // offres alors que selectWeekly les refuserait (409).
+    const current = state.weekly.find((w) => w.iso_week === isoWeek) ?? null;
 
     if (current) {
       return {
@@ -520,13 +532,16 @@ export class RewardsService {
     const def = weeklyById(row.challenge_id);
     if (!def) throw new BadRequestException('Défi hebdo introuvable');
     const flavor = row.flavor as WeeklyFlavor;
-    const prog = countQualifyingDays(
+    const live = countQualifyingDays(
       def,
       days,
       new Date(row.week_start),
       new Date(row.week_end),
       now,
     );
+    // Défi résolu (victoire anticipée) : la barre reste pleine à l'objectif,
+    // elle ne déborde pas avec les jours qualifiants suivants.
+    const prog = row.status === 'active' ? live : Math.min(live, row.target);
     return {
       id: def.id,
       emoji: def.emoji,

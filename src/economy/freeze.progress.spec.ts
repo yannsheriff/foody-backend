@@ -70,20 +70,30 @@ describe('findBridgeCandidate', () => {
   const holeyDays = [0, 1, 3, 4, 5].map((o) => mkDay(dayAt(o))); // trou en D-2
 
   it('trouve le jour manqué past-grace qui augmente la série', () => {
-    const c = findBridgeCandidate(holeyDays, new Set(), 1, BOUGHT_LONG_AGO, NOW);
+    const c = findBridgeCandidate(
+      holeyDays,
+      new Set(),
+      1,
+      BOUGHT_LONG_AGO,
+      NOW,
+    );
     expect(c).not.toBeNull();
     expect(ymd(c!)).toBe(bridgeAt(2));
   });
 
   it('rien sans stock', () => {
-    expect(findBridgeCandidate(holeyDays, new Set(), 0, BOUGHT_LONG_AGO, NOW)).toBeNull();
+    expect(
+      findBridgeCandidate(holeyDays, new Set(), 0, BOUGHT_LONG_AGO, NOW),
+    ).toBeNull();
   });
 
   it('ne consomme pas tant que le jour est rattrapable (catch-up d’abord)', () => {
     // Trou = hier ; graceDeadline(hier) = aujourd'hui 23h30 → à 14h, encore
     // rattrapable → pas de conso.
     const days = [0, 2, 3].map((o) => mkDay(dayAt(o)));
-    expect(findBridgeCandidate(days, new Set(), 1, BOUGHT_LONG_AGO, NOW)).toBeNull();
+    expect(
+      findBridgeCandidate(days, new Set(), 1, BOUGHT_LONG_AGO, NOW),
+    ).toBeNull();
   });
 
   it('hier devient pontable après 23h30', () => {
@@ -97,11 +107,19 @@ describe('findBridgeCandidate', () => {
   it('jamais de gel brûlé pour rien (trou sans série derrière)', () => {
     // today on-time seul ; D-2 manqué mais rien derrière → le pont n'augmente pas.
     const days = [mkDay(dayAt(0))];
-    expect(findBridgeCandidate(days, new Set(), 1, BOUGHT_LONG_AGO, NOW)).toBeNull();
+    expect(
+      findBridgeCandidate(days, new Set(), 1, BOUGHT_LONG_AGO, NOW),
+    ).toBeNull();
   });
 
   it('ignore un jour déjà ponté', () => {
-    const c = findBridgeCandidate(holeyDays, new Set([bridgeAt(2)]), 1, BOUGHT_LONG_AGO, NOW);
+    const c = findBridgeCandidate(
+      holeyDays,
+      new Set([bridgeAt(2)]),
+      1,
+      BOUGHT_LONG_AGO,
+      NOW,
+    );
     expect(c).toBeNull(); // la série est déjà raccordée, rien à ponter
   });
 
@@ -116,7 +134,9 @@ describe('findBridgeCandidate', () => {
       mkDay(dayAt(o)),
     );
     const boughtToday = new Date(NOW.getTime() - 3_600_000); // acheté il y a 1h
-    expect(findBridgeCandidate(days, new Set(), 1, boughtToday, NOW)).toBeNull();
+    expect(
+      findBridgeCandidate(days, new Set(), 1, boughtToday, NOW),
+    ).toBeNull();
     // Le même trou AVEC un gel déjà en réserve à l'époque reste pontable.
     const boughtBefore = new Date(dayAt(52).getTime());
     const c = findBridgeCandidate(days, new Set(), 1, boughtBefore, NOW);
