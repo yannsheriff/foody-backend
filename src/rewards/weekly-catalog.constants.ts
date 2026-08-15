@@ -113,6 +113,16 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     rating: 1450,
     total: 5,
   },
+  {
+    id: 'w-matin-7',
+    emoji: '🌅',
+    title: 'Une semaine de matins légers',
+    kind: 'matin-leger',
+    kindLabel: KIND_LABELS['matin-leger'],
+    description: 'Le petit-déj en léger ou très léger, les 7 jours.',
+    rating: 1700,
+    total: 7,
+  },
   // ─── Déjeuner · midi léger ─────────────────────────────────
   {
     id: 'w-midi-3',
@@ -184,6 +194,15 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     total: 5,
   },
   {
+    id: 'w-soir-6',
+    emoji: '🌙',
+    title: '6 dîners légers cette semaine',
+    kind: 'soir-leger',
+    kindLabel: KIND_LABELS['soir-leger'],
+    rating: 1750,
+    total: 6,
+  },
+  {
     id: 'w-soir-7',
     emoji: '🌙',
     title: '7 dîners légers cette semaine',
@@ -191,6 +210,16 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     kindLabel: KIND_LABELS['soir-leger'],
     rating: 1850,
     total: 7,
+  },
+  {
+    id: 'w-tresleger-6',
+    emoji: '🪶',
+    title: '6 jours avec un repas très léger',
+    kind: 'tres-leger',
+    kindLabel: KIND_LABELS['tres-leger'],
+    description: 'Une journée compte dès qu’un de ses repas est très léger.',
+    rating: 1750,
+    total: 6,
   },
   // ─── Grignotage · tenir le grignotage ──────────────────────
   {
@@ -247,6 +276,15 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     kindLabel: KIND_LABELS.copieux,
     rating: 1550,
     total: 5,
+  },
+  {
+    id: 'w-copieux-6',
+    emoji: '🥗',
+    title: '6 jours sans repas lourd cette semaine',
+    kind: 'copieux',
+    kindLabel: KIND_LABELS.copieux,
+    rating: 1700,
+    total: 6,
   },
   {
     id: 'w-copieux-7',
@@ -354,6 +392,16 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     kindLabel: KIND_LABELS.note,
     rating: 1650,
     total: 5,
+    minScore: 7,
+  },
+  {
+    id: 'w-note-7-6',
+    emoji: '⭐',
+    title: 'Atteindre 7+ sur 6 jours cette semaine',
+    kind: 'note',
+    kindLabel: KIND_LABELS.note,
+    rating: 1750,
+    total: 6,
     minScore: 7,
   },
   {
