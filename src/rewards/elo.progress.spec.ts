@@ -16,6 +16,8 @@ function mkWeekly(
   weeksAgo: number,
   status: 'won' | 'lost' | 'active',
   flavor: 'accessible' | 'ambitious' = 'accessible',
+  // w-saisie-3 (rating 1000) par défaut : plancher neutre, les gains purs.
+  challengeId = 'w-saisie-3',
 ): WeeklyChallenge {
   const { weekStart, weekEnd, isoWeek } = weekAt(weeksAgo);
   return {
@@ -24,7 +26,7 @@ function mkWeekly(
     iso_week: isoWeek,
     week_start: weekStart,
     week_end: weekEnd,
-    challenge_id: 'w-saisie-3',
+    challenge_id: challengeId,
     flavor,
     target: 3,
     status,
@@ -67,6 +69,32 @@ describe('computeElo — « toujours faisable » (montée lente, descente rapide
     expect(computeElo([mkWeekly(0, 'active')], NOW)).toBe(ELO_START);
     // Et une semaine passée encore `active` (pas résolue) est neutre.
     expect(computeElo([mkWeekly(1, 'active')], NOW)).toBe(ELO_START);
+  });
+
+  it('plancher au rating battu : gagner un 1150 met au moins à 1150', () => {
+    // w-soir-2 est coté 1150 : la victoire prouve ce niveau, pas 1000+50.
+    expect(computeElo([mkWeekly(1, 'won', 'ambitious', 'w-soir-2')], NOW)).toBe(
+      1150,
+    );
+    // Le plancher ne REBAISSE jamais : à 1150 acquis, battre un 1000 = +25.
+    const weekly = [
+      mkWeekly(2, 'won', 'ambitious', 'w-soir-2'), // → 1150
+      mkWeekly(1, 'won', 'accessible', 'w-saisie-3'), // 1150 + 25 (pas 1000)
+    ];
+    expect(computeElo(weekly, NOW)).toBe(1175);
+    // Défi disparu du catalogue : plancher neutre, gain simple.
+    expect(
+      computeElo([mkWeekly(1, 'won', 'ambitious', 'w-disparu')], NOW),
+    ).toBe(1050);
+  });
+
+  it('l’échec garde sa descente rapide malgré le plancher', () => {
+    // 1150 prouvé puis un échec : −50, le plancher ne retient pas la chute.
+    const weekly = [
+      mkWeekly(2, 'won', 'ambitious', 'w-soir-2'),
+      mkWeekly(1, 'lost'),
+    ];
+    expect(computeElo(weekly, NOW)).toBe(1100);
   });
 
   it('clamp au plafond', () => {

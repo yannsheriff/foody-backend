@@ -1,5 +1,6 @@
 import { WeeklyChallenge } from '@prisma/client';
 import { isoWeekOf, weekBounds } from './weekly.progress';
+import { weeklyById } from './weekly-catalog.constants';
 
 // ELO adaptatif (Phase 4) — fonctions PURES. Jamais affiché, jamais stocké :
 // le niveau est REJOUÉ depuis l'historique des défis hebdo (déterministe,
@@ -8,6 +9,9 @@ import { isoWeekOf, weekBounds } from './weekly.progress';
 // Philosophie (décision produit) : proposer des défis TOUJOURS FAISABLES —
 // montée lente, descente rapide (l'inverse d'un ELO classique). Dès qu'un
 // défi échoue on repropose plus facile ; la difficulté grimpe par petits pas.
+// Nuance 08/2026 (« plancher au rating battu ») : gagner un défi coté R prouve
+// le niveau R — l'ELO monte à max(elo + gain, R). Le saut reste borné par
+// construction (l'offre ambitieuse plafonne à elo+150), donc toujours faisable.
 
 export const ELO_START = 1000; // départ au plancher : les défis les plus doux
 export const ELO_MIN = 1000;
@@ -28,9 +32,10 @@ function clamp(v: number): number {
 /**
  * Rejoue l'historique semaine par semaine, de la première semaine jouée à la
  * dernière semaine RÉVOLUE (la semaine courante ne compte pas — elle n'est pas
- * finie) : won accessible +25, won ambitieux +50, lost −50, semaine sans défi
- * choisi −25. Clamp [1000, 1900] à chaque pas. Une row `active` d'une semaine
- * écoulée (pas encore résolue en lazy) est neutre.
+ * finie) : won accessible +25, won ambitieux +50 — avec PLANCHER au rating du
+ * défi battu (gagner un 1150 met au moins à 1150) —, lost −50, semaine sans
+ * défi choisi −25. Clamp [1000, 1900] à chaque pas. Une row `active` d'une
+ * semaine écoulée (pas encore résolue en lazy) est neutre.
  */
 export function computeElo(weekly: WeeklyChallenge[], now: Date): number {
   const byIso = new Map<string, WeeklyChallenge>();
@@ -53,10 +58,11 @@ export function computeElo(weekly: WeeklyChallenge[], now: Date): number {
     if (!w) {
       elo = clamp(elo - ELO_DECAY);
     } else if (w.status === 'won') {
-      elo = clamp(
-        elo +
-          (w.flavor === 'ambitious' ? ELO_WIN_AMBITIOUS : ELO_WIN_ACCESSIBLE),
-      );
+      const gain =
+        w.flavor === 'ambitious' ? ELO_WIN_AMBITIOUS : ELO_WIN_ACCESSIBLE;
+      // Plancher au rating battu (défi retiré du catalogue : plancher neutre).
+      const beaten = weeklyById(w.challenge_id)?.rating ?? ELO_MIN;
+      elo = clamp(Math.max(elo + gain, beaten));
     } else if (w.status === 'lost') {
       elo = clamp(elo - ELO_LOSS);
     }
