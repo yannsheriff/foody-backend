@@ -32,7 +32,14 @@ function qualifyingDay(def: WeeklyChallengeDef, date: Date): Days {
   const d = baseDay(date);
   switch (def.kind) {
     case 'sport':
+    case 'sport-intense':
       d.sport_level = 'intense';
+      break;
+    case 'midi-leger':
+      d.afternoon_score = 'leger';
+      break;
+    case 'tres-leger':
+      d.morning_score = 'tresLeger';
       break;
     case 'note':
       // tresLeger×3 + intense + no snack → 10/10, clears any minScore

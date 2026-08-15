@@ -107,6 +107,18 @@ export function qualifiesWeekly(def: WeeklyChallengeDef, d: Days): boolean {
       return d.sport_level === 'normal' || d.sport_level === 'intense';
     case 'soir-leger':
       return d.evening_score === 'tresLeger' || d.evening_score === 'leger';
+    case 'matin-leger':
+      return d.morning_score === 'tresLeger' || d.morning_score === 'leger';
+    case 'midi-leger':
+      return d.afternoon_score === 'tresLeger' || d.afternoon_score === 'leger';
+    case 'tres-leger':
+      return (
+        d.morning_score === 'tresLeger' ||
+        d.afternoon_score === 'tresLeger' ||
+        d.evening_score === 'tresLeger'
+      );
+    case 'sport-intense':
+      return d.sport_level === 'intense';
     case 'weekend':
       return (
         isDayFullyTracked(d) &&

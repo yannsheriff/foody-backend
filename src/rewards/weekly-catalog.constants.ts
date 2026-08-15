@@ -7,9 +7,13 @@
 export type WeeklyKind =
   | 'saisie'
   | 'soir-leger'
+  | 'matin-leger' // petit-déj léger/très léger
+  | 'midi-leger' // déjeuner léger/très léger
+  | 'tres-leger' // au moins un repas TRÈS léger dans la journée
   | 'grignotage'
   | 'copieux'
   | 'sport'
+  | 'sport-intense' // seules les séances intenses comptent
   | 'note'
   | 'weekend'
   | 'parfait' // journée « sans fausse note » : léger + sport + zéro grignotage
@@ -38,9 +42,13 @@ export interface WeeklyChallengeDef {
 const KIND_LABELS: Record<WeeklyKind, string> = {
   saisie: 'Saisie',
   'soir-leger': 'Dîner',
+  'matin-leger': 'Matin',
+  'midi-leger': 'Déjeuner',
+  'tres-leger': 'Très léger',
   grignotage: 'Grignotage',
   copieux: 'Légèreté',
   sport: 'Sport',
+  'sport-intense': 'Intensité',
   note: 'Note',
   weekend: 'Week-end',
   parfait: 'Journée parfaite',
@@ -54,6 +62,9 @@ export function kindLabel(kind: WeeklyKind): string {
 
 export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
   // ─── Saisie · assiduité de saisie ──────────────────────────
+  // Retirés du tirage dès ELO ≥ SAISIE_RETIRE_ELO (1050) : leurs ratings
+  // vivent dans la fenêtre atteignable AVANT le retrait (offres accessibles
+  // ⊂ [850,1050], ambitieuses ⊂ [1000,1200]) — au-delà ils seraient morts.
   {
     id: 'w-saisie-3',
     emoji: '🍽️',
@@ -69,7 +80,7 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     title: 'Saisir tes 3 repas, 5 jours cette semaine',
     kind: 'saisie',
     kindLabel: KIND_LABELS.saisie,
-    rating: 1200,
+    rating: 1100,
     total: 5,
   },
   {
@@ -78,8 +89,71 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     title: 'Saisir tes 3 repas les 7 jours de la semaine',
     kind: 'saisie',
     kindLabel: KIND_LABELS.saisie,
-    rating: 1500,
+    rating: 1200,
     total: 7,
+  },
+  // ─── Matin · petit-déj léger ───────────────────────────────
+  {
+    id: 'w-matin-3',
+    emoji: '🌅',
+    title: '3 matins légers cette semaine',
+    kind: 'matin-leger',
+    kindLabel: KIND_LABELS['matin-leger'],
+    description: 'Le petit-déj en léger ou très léger, peu importe le reste.',
+    rating: 1150,
+    total: 3,
+  },
+  {
+    id: 'w-matin-5',
+    emoji: '🌅',
+    title: '5 matins légers cette semaine',
+    kind: 'matin-leger',
+    kindLabel: KIND_LABELS['matin-leger'],
+    description: 'Le petit-déj en léger ou très léger, peu importe le reste.',
+    rating: 1450,
+    total: 5,
+  },
+  // ─── Déjeuner · midi léger ─────────────────────────────────
+  {
+    id: 'w-midi-3',
+    emoji: '🥙',
+    title: '3 déjeuners légers cette semaine',
+    kind: 'midi-leger',
+    kindLabel: KIND_LABELS['midi-leger'],
+    description: 'Le déjeuner en léger ou très léger, peu importe le reste.',
+    rating: 1300,
+    total: 3,
+  },
+  {
+    id: 'w-midi-5',
+    emoji: '🥙',
+    title: '5 déjeuners légers cette semaine',
+    kind: 'midi-leger',
+    kindLabel: KIND_LABELS['midi-leger'],
+    description: 'Le déjeuner en léger ou très léger, peu importe le reste.',
+    rating: 1600,
+    total: 5,
+  },
+  // ─── Très léger · au moins un repas très léger dans la journée ──
+  {
+    id: 'w-tresleger-2',
+    emoji: '🪶',
+    title: '2 jours avec un repas très léger',
+    kind: 'tres-leger',
+    kindLabel: KIND_LABELS['tres-leger'],
+    description: 'Une journée compte dès qu’un de ses repas est très léger.',
+    rating: 1200,
+    total: 2,
+  },
+  {
+    id: 'w-tresleger-4',
+    emoji: '🪶',
+    title: '4 jours avec un repas très léger',
+    kind: 'tres-leger',
+    kindLabel: KIND_LABELS['tres-leger'],
+    description: 'Une journée compte dès qu’un de ses repas est très léger.',
+    rating: 1550,
+    total: 4,
   },
   // ─── Dîner · légèreté du soir ──────────────────────────────
   {
@@ -109,6 +183,15 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     rating: 1650,
     total: 5,
   },
+  {
+    id: 'w-soir-7',
+    emoji: '🌙',
+    title: '7 dîners légers cette semaine',
+    kind: 'soir-leger',
+    kindLabel: KIND_LABELS['soir-leger'],
+    rating: 1850,
+    total: 7,
+  },
   // ─── Grignotage · tenir le grignotage ──────────────────────
   {
     id: 'w-grignotage-3',
@@ -137,6 +220,15 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     rating: 1650,
     total: 6,
   },
+  {
+    id: 'w-grignotage-7',
+    emoji: '🍫',
+    title: 'Une semaine sans grignotage',
+    kind: 'grignotage',
+    kindLabel: KIND_LABELS.grignotage,
+    rating: 1800,
+    total: 7,
+  },
   // ─── Légèreté · pas d'excès ────────────────────────────────
   {
     id: 'w-copieux-3',
@@ -155,6 +247,15 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     kindLabel: KIND_LABELS.copieux,
     rating: 1550,
     total: 5,
+  },
+  {
+    id: 'w-copieux-7',
+    emoji: '🥗',
+    title: 'Une semaine entière sans repas lourd',
+    kind: 'copieux',
+    kindLabel: KIND_LABELS.copieux,
+    rating: 1850,
+    total: 7,
   },
   // ─── Sport · bouger ────────────────────────────────────────
   {
@@ -184,7 +285,57 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     rating: 1800,
     total: 4,
   },
+  {
+    id: 'w-sport-5',
+    emoji: '🏃',
+    title: '5 séances de sport cette semaine',
+    kind: 'sport',
+    kindLabel: KIND_LABELS.sport,
+    rating: 1900,
+    total: 5,
+  },
+  // ─── Intensité · seules les séances intenses comptent ──────
+  {
+    id: 'w-intense-2',
+    emoji: '🔥',
+    title: '2 séances intenses cette semaine',
+    kind: 'sport-intense',
+    kindLabel: KIND_LABELS['sport-intense'],
+    description: 'Seules les séances intenses comptent.',
+    rating: 1600,
+    total: 2,
+  },
+  {
+    id: 'w-intense-3',
+    emoji: '🔥',
+    title: '3 séances intenses cette semaine',
+    kind: 'sport-intense',
+    kindLabel: KIND_LABELS['sport-intense'],
+    description: 'Seules les séances intenses comptent.',
+    rating: 1850,
+    total: 3,
+  },
   // ─── Note · tenir la note ──────────────────────────────────
+  {
+    id: 'w-note-6-3',
+    emoji: '⭐',
+    title: 'Atteindre 6+ sur 3 jours cette semaine',
+    kind: 'note',
+    kindLabel: KIND_LABELS.note,
+    rating: 1100,
+    total: 3,
+    minScore: 6,
+  },
+  {
+    id: 'w-note-6-5',
+    emoji: '⭐',
+    title: 'Atteindre 6+ sur 5 jours cette semaine',
+    kind: 'note',
+    kindLabel: KIND_LABELS.note,
+    rating: 1400,
+    total: 5,
+    minScore: 6,
+  },
   {
     id: 'w-note-7-3',
     emoji: '⭐',
@@ -248,6 +399,17 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     rating: 1800,
     total: 3,
   },
+  {
+    id: 'w-parfait-2',
+    emoji: '✨',
+    title: 'Deux journées parfaites',
+    kind: 'parfait',
+    kindLabel: KIND_LABELS.parfait,
+    description:
+      'Deux journées qui cochent tout : repas sans excès, sport, grignotage au minimum.',
+    rating: 1550,
+    total: 2,
+  },
   // ─── Combo effort (sport + dîner léger le même jour) ──────
   {
     id: 'w-combo-2',
@@ -273,6 +435,17 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
   },
   // ─── Volume (repas légers, peu importe les jours) ─────────
   {
+    id: 'w-volume-3',
+    emoji: '🥗',
+    title: '3 repas légers cette semaine',
+    kind: 'volume',
+    kindLabel: KIND_LABELS.volume,
+    description:
+      'Des repas légers ou très légers — 3 en tout, peu importe la répartition.',
+    rating: 1000,
+    total: 3,
+  },
+  {
     id: 'w-volume-5',
     emoji: '🥗',
     title: '5 repas légers cette semaine',
@@ -293,6 +466,17 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
       'Des repas légers ou très légers — 10 en tout, peu importe la répartition.',
     rating: 1500,
     total: 10,
+  },
+  {
+    id: 'w-volume-15',
+    emoji: '🥗',
+    title: '15 repas légers cette semaine',
+    kind: 'volume',
+    kindLabel: KIND_LABELS.volume,
+    description:
+      'Des repas légers ou très légers — 15 en tout, peu importe la répartition.',
+    rating: 1750,
+    total: 15,
   },
   // ─── Week-end · un week-end propre (non prorable) ──────────
   {
@@ -326,6 +510,14 @@ export function titleForTarget(
       return `Saisir tes 3 repas, ${target} jour${s} cette semaine`;
     case 'soir-leger':
       return `${target} dîner${s} léger${s} cette semaine`;
+    case 'matin-leger':
+      return `${target} matin${s} léger${s} cette semaine`;
+    case 'midi-leger':
+      return `${target} déjeuner${s} léger${s} cette semaine`;
+    case 'tres-leger':
+      return `${target} jour${s} avec un repas très léger`;
+    case 'sport-intense':
+      return `${target} séance${s} intense${s} cette semaine`;
     case 'grignotage':
       return `${target} jour${s} sans grignotage cette semaine`;
     case 'copieux':
