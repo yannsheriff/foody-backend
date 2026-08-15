@@ -420,6 +420,19 @@ describe('RewardsService — tirage adaptatif (Phase 4)', () => {
     }
   });
 
+  it("le vivier accessible ne s'assèche pas au plancher (top-up à MIN_POOL)", async () => {
+    // ELO 1050 : saisie retirée, bande accessible [900,1050] naturellement
+    // maigre — le top-up doit garantir de la variété entre utilisateurs.
+    const weekly = [wonWeeksAgo(2, 'accessible'), wonWeeksAgo(1, 'accessible')];
+    const ids = new Set<string>();
+    for (let userId = 1; userId <= 40; userId++) {
+      const { service } = mkService({ weekly });
+      const r = await service.getRewards(userId, NOW);
+      ids.add(r.week.offers![0].id);
+    }
+    expect(ids.size).toBeGreaterThanOrEqual(3);
+  });
+
   it('sous le seuil (nouveau venu), la saisie reste proposable', async () => {
     let seen = false;
     for (let userId = 1; userId <= 40; userId++) {

@@ -94,6 +94,16 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
   },
   // ─── Matin · petit-déj léger ───────────────────────────────
   {
+    id: 'w-matin-2',
+    emoji: '🌅',
+    title: '2 matins légers cette semaine',
+    kind: 'matin-leger',
+    kindLabel: KIND_LABELS['matin-leger'],
+    description: 'Le petit-déj en léger ou très léger, peu importe le reste.',
+    rating: 1050,
+    total: 2,
+  },
+  {
     id: 'w-matin-3',
     emoji: '🌅',
     title: '3 matins légers cette semaine',
@@ -145,6 +155,16 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     total: 5,
   },
   // ─── Très léger · au moins un repas très léger dans la journée ──
+  {
+    id: 'w-tresleger-1',
+    emoji: '🪶',
+    title: 'Une journée avec un repas très léger',
+    kind: 'tres-leger',
+    kindLabel: KIND_LABELS['tres-leger'],
+    description: 'Une journée compte dès qu’un de ses repas est très léger.',
+    rating: 1050,
+    total: 1,
+  },
   {
     id: 'w-tresleger-2',
     emoji: '🪶',
@@ -222,6 +242,15 @@ export const WEEKLY_CATALOG: WeeklyChallengeDef[] = [
     total: 6,
   },
   // ─── Grignotage · tenir le grignotage ──────────────────────
+  {
+    id: 'w-grignotage-2',
+    emoji: '🍫',
+    title: '2 jours sans grignotage cette semaine',
+    kind: 'grignotage',
+    kindLabel: KIND_LABELS.grignotage,
+    rating: 1000,
+    total: 2,
+  },
   {
     id: 'w-grignotage-3',
     emoji: '🍫',

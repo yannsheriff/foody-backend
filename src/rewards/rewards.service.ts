@@ -287,6 +287,11 @@ export class RewardsService {
   // le filet de sécurité se réarme tout seul.
   private static readonly SAISIE_RETIRE_ELO = 1050;
 
+  // Vivier minimum par offre : une bande trop maigre (bas/haut de l'échelle,
+  // exclusions lastId/saisie) est complétée par les défis les plus proches —
+  // sans ça, un utilisateur au plancher voyait les 2 mêmes défis alterner.
+  private static readonly MIN_POOL = 4;
+
   // Tirage adaptatif (Phase 4) : bandes centrées sur l'ELO rejoué (montée
   // lente, descente rapide — « toujours faisable »), pondération douce par la
   // saison du mois (×2) et l'intention d'onboarding (×2, cumulable). Toujours
@@ -329,15 +334,17 @@ export class RewardsService {
       const inBand = base.filter(
         (c) => c.rating >= band[0] && c.rating <= band[1],
       );
-      if (inBand.length > 0) return inBand;
-      // Bande vide (bas/haut du catalogue, exclusions) : les 4 défis les plus
-      // proches du centre de bande — jamais d'offre manquante.
+      if (inBand.length >= RewardsService.MIN_POOL) return inBand;
+      // Bande maigre : complétée jusqu'à MIN_POOL avec les défis (hors bande)
+      // les plus proches du centre — jamais d'offre manquante ni monotone.
       const center = (band[0] + band[1]) / 2;
-      return [...base]
+      const topUp = base
+        .filter((c) => !inBand.includes(c))
         .sort(
           (a, b) => Math.abs(a.rating - center) - Math.abs(b.rating - center),
         )
-        .slice(0, 4);
+        .slice(0, RewardsService.MIN_POOL - inBand.length);
+      return [...inBand, ...topUp];
     };
 
     // Tirage pondéré déterministe : saison ×2, intention ×2 (cumulable ×4) —
