@@ -60,9 +60,20 @@ export class UsersService {
 
   async remove(id: number) {
     await this.findOne(id);
-    return this.prisma.user.delete({
-      where: { id },
-    });
+    // Suppression de compte (guideline App Store 5.1.1(v)) : purge complète et
+    // transactionnelle — journal, défis, badges, pièces, gels, push — avant
+    // l'utilisateur lui-même. Irréversible.
+    await this.prisma.$transaction([
+      this.prisma.pushSubscription.deleteMany({ where: { user_id: id } }),
+      this.prisma.userChallenge.deleteMany({ where: { user_id: id } }),
+      this.prisma.weeklyChallenge.deleteMany({ where: { user_id: id } }),
+      this.prisma.userBadge.deleteMany({ where: { user_id: id } }),
+      this.prisma.coinTransaction.deleteMany({ where: { user_id: id } }),
+      this.prisma.freezeConsumption.deleteMany({ where: { user_id: id } }),
+      this.prisma.days.deleteMany({ where: { user_id: id } }),
+      this.prisma.user.delete({ where: { id } }),
+    ]);
+    return { ok: true };
   }
 
   async findByEmail(email: string) {

@@ -56,9 +56,15 @@ export class UsersController {
   }
 
   @Delete(':userId')
-  @ApiOperation({ summary: 'Supprimer un utilisateur' })
+  @ApiOperation({
+    summary: 'Supprimer un compte et toutes ses données (irréversible)',
+    description:
+      'Purge transactionnelle du journal, des défis, badges, pièces, gels et ' +
+      'abonnements push, puis de l’utilisateur. Répond au droit à l’effacement ' +
+      '(RGPD) et à la guideline App Store 5.1.1(v).',
+  })
   @ApiParam({ name: 'userId', description: "ID de l'utilisateur" })
-  @ApiResponse({ status: 200, description: 'Utilisateur supprimé.' })
+  @ApiResponse({ status: 200, description: 'Compte et données supprimés.' })
   remove(@Param('userId', ParseIntPipe) id: number) {
     return this.usersService.remove(id);
   }
