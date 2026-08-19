@@ -11,7 +11,7 @@ export const COIN_GAINS = {
 } as const;
 
 export const SHOP_PRICES = {
-  cheatMeal: 25,
+  cheatMeal: 35,
   freeze: 70,
 } as const;
 

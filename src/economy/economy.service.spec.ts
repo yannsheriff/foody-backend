@@ -185,19 +185,19 @@ describe('EconomyService — boutique', () => {
     expect(wallet.freezeStock).toBe(1);
   });
 
-  it('buyCheatMeal : débite 25 et incrémente la réserve (aucun jour touché)', async () => {
+  it('buyCheatMeal : débite 35 et incrémente la réserve (aucun jour touché)', async () => {
     const { service, prisma } = mkService({ txns: welcome100 });
     const wallet = await service.buyCheatMeal(1);
     expect(prisma.coinTransaction.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           reason: 'buy_cheat_meal',
-          amount: -25,
+          amount: -35,
         }),
       }),
     );
     expect(prisma.days.update).not.toHaveBeenCalled();
-    expect(wallet.balance).toBe(75); // 100 − 25
+    expect(wallet.balance).toBe(65); // 100 − 35
     expect(wallet.cheatStock).toBe(1);
   });
 
