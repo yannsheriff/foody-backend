@@ -13,6 +13,7 @@ export const MEAL_POINTS: Record<Score, number> = {
 // capped at 10, so intense (+3) just gives more headroom to reach a perfect day.
 export const SPORT_POINTS: Record<SportLevel, number> = {
   none: 0,
+  active: 1,
   normal: 2,
   intense: 3,
 };

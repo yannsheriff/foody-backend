@@ -61,7 +61,7 @@ export class UpdateDayDto {
 
   @ApiProperty({
     description:
-      "Niveau d'effort sportif : none (repos) · normal · intense. Source de vérité du sport.",
+      "Niveau d'effort sportif : none (repos) · active (« j'ai bougé », +1) · normal · intense. Source de vérité du sport.",
     enum: SportLevel,
     required: false,
     nullable: true,

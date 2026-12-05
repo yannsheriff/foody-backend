@@ -63,9 +63,12 @@ enum ChallengeStatus {
 // Effort level for the daily sport entry (replaces the old `sport` boolean).
 // Single-word lowercase values: Prisma identifier = DB string = wire string,
 // no mapper needed (like ChallengeStatus, unlike Score). NULL = not answered
-// yet; `none` (repos) is a valid, deliberate answer worth 0 pt.
+// yet; `none` (repos) is a valid, deliberate answer worth 0 pt. `active`
+// (« J'ai bougé », +1 pt, 12/2026) = journée active sans séance : ni repos ni
+// sport — ne valide AUCUN défi/badge sport et laisse le miroir `sport` à false.
 enum SportLevel {
   none
+  active
   normal
   intense
 }
