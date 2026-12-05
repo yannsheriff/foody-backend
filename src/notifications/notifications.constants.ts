@@ -53,8 +53,8 @@ export const REMINDER_WORDINGS: ReminderWording[] = [
     body: 'Encore un soir de noté et la flamme tient. On la garde ? 🔥',
   },
   {
-    title: "Coucou, c'est ton journal",
-    body: 'Je me sens un peu vide ce soir. Tu passes me remplir ?',
+    title: 'Ni vu ni connu ?',
+    body: "Raté : ton journal a remarqué la page vide. Trente secondes et on n'en parle plus.",
   },
 ];
 
