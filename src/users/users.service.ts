@@ -70,6 +70,7 @@ export class UsersService {
       this.prisma.userBadge.deleteMany({ where: { user_id: id } }),
       this.prisma.coinTransaction.deleteMany({ where: { user_id: id } }),
       this.prisma.freezeConsumption.deleteMany({ where: { user_id: id } }),
+      this.prisma.wrapSnapshot.deleteMany({ where: { user_id: id } }),
       this.prisma.days.deleteMany({ where: { user_id: id } }),
       this.prisma.user.delete({ where: { id } }),
     ]);

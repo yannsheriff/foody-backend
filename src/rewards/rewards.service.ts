@@ -6,6 +6,7 @@ import {
 import { Days, UserBadge, WeeklyChallenge } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BADGES } from '../insights/insights.constants';
+import { SOUVENIR_BADGES } from '../wrap/wrap.constants';
 import { ymd } from '../insights/insights.scoring';
 import {
   descriptionForTarget,
@@ -523,7 +524,21 @@ export class RewardsService {
 
   private buildAchievements(state: RewardsState): AchievementDto[] {
     const byId = new Map(state.badges.map((b) => [b.badge_id, b]));
-    return BADGES.map((b) => {
+    // Badges « souvenir » (Wrap…) : stockés uniquement, non dérivables de
+    // l'historique — listés seulement une fois obtenus.
+    const souvenirs: AchievementDto[] = SOUVENIR_BADGES.filter((b) =>
+      byId.has(b.id),
+    ).map((b) => ({
+      id: b.id,
+      title: b.title,
+      emoji: b.emoji,
+      unlocked: true,
+      description: b.description,
+      prog: 1,
+      total: 1,
+      unlockedAt: ymd(byId.get(b.id)!.unlocked_at),
+    }));
+    const achievements = BADGES.map((b) => {
       const ub = byId.get(b.id);
       const at = ub ? ub.unlocked_at : b.unlockedAt(state.days);
       return {
@@ -537,6 +552,7 @@ export class RewardsService {
         unlockedAt: at ? ymd(at) : null,
       };
     });
+    return [...achievements, ...souvenirs];
   }
 
   private toActiveWeekly(

@@ -9,6 +9,7 @@ import { InsightsModule } from './insights/insights.module';
 import { RewardsModule } from './rewards/rewards.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { EconomyModule } from './economy/economy.module';
+import { WrapModule } from './wrap/wrap.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { EconomyModule } from './economy/economy.module';
     RewardsModule,
     NotificationsModule,
     EconomyModule,
+    WrapModule,
   ],
   controllers: [AppController],
   providers: [AppService],

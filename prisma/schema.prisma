@@ -32,6 +32,7 @@ model User {
   subscriptions PushSubscription[]
   coins         CoinTransaction[]
   freezes       FreezeConsumption[]
+  wraps         WrapSnapshot[]
 
   @@map("users")
 }
@@ -195,4 +196,21 @@ model FreezeConsumption {
   @@unique([user_id, day])
   @@index([user_id])
   @@map("freeze_consumptions")
+}
+
+// Wrap annuel (récap de l'année, 12/2026) — instantané FIGÉ des stories : calculé
+// une fois à la première lecture après la sortie, jamais recalculé (une
+// modification rétroactive d'un jour ne change pas le récap). `seen_at` = l'
+// utilisateur est allé au bout des stories (→ badge souvenir `wrap-YYYY`).
+model WrapSnapshot {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  year       Int
+  payload    Json
+  created_at DateTime  @default(now())
+  seen_at    DateTime?
+  user       User      @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, year])
+  @@map("wrap_snapshots")
 }
