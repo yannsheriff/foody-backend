@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsString } from 'class-validator';
+import { IsIn, IsInt, IsString, Max, Min } from 'class-validator';
 
 // ─── Input ──────────────────────────────────────────────────
 
@@ -20,6 +20,24 @@ export class SelectWeeklyDto {
   challengeId!: string;
 }
 
+export class CreateCustomWeeklyDto {
+  @ApiProperty({
+    description: 'Id du défi sur mesure (une des variantes de week.custom)',
+    example: 'custom:soir:leger',
+  })
+  @IsString()
+  challengeId!: string;
+
+  @ApiProperty({
+    description: 'Nombre de jours visés (≤ jours restants dans la semaine)',
+    example: 3,
+  })
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  days!: number;
+}
+
 // ─── Weekly section ─────────────────────────────────────────
 export class ActiveWeeklyDto {
   @ApiProperty({ example: 'w-soir-3' }) id!: string;
@@ -38,8 +56,14 @@ export class ActiveWeeklyDto {
     example: 'soir-leger',
   })
   kindId!: string;
-  @ApiProperty({ enum: ['accessible', 'ambitious'], example: 'ambitious' })
+  @ApiProperty({
+    enum: ['accessible', 'ambitious', 'free'],
+    example: 'ambitious',
+    description: "'free' = défi sur mesure trop facile, sans récompense",
+  })
   flavor!: string;
+  @ApiProperty({ description: 'Défi sur mesure (créé par l’utilisateur)' })
+  custom!: boolean;
   @ApiProperty({ description: 'Jours qualifiants ce jour', example: 2 })
   prog!: number;
   @ApiProperty({ description: 'Objectif (proraté au choix)', example: 3 })
@@ -76,6 +100,53 @@ export class WeeklyOfferDto {
   @ApiProperty({ example: 5 }) rewardPoints!: number;
 }
 
+// ─── Défi sur mesure : constructeur server-driven ───────────
+export class CustomVariantDto {
+  @ApiProperty({ example: 'custom:soir:leger' }) challengeId!: string;
+  @ApiProperty({ nullable: true, example: 'soir' }) slot!: string | null;
+  @ApiProperty({ example: 'leger' }) level!: string;
+  @ApiProperty({ example: 3 }) days!: number;
+  @ApiProperty({ example: '🌙' }) emoji!: string;
+  @ApiProperty({ example: '3 dîners légers cette semaine' }) title!: string;
+  @ApiProperty() description!: string;
+  @ApiProperty({ enum: ['accessible', 'ambitious', 'free'] }) flavor!: string;
+  @ApiProperty({ example: 5 }) rewardPoints!: number;
+  @ApiProperty({ example: 15 }) rewardCoins!: number;
+}
+
+export class CustomChoiceDto {
+  @ApiProperty({ example: 'soir' }) id!: string;
+  @ApiProperty({ example: 'Soir' }) label!: string;
+  @ApiProperty({ required: false, example: '🌙' }) emoji?: string;
+}
+
+export class CustomCategoryDto {
+  @ApiProperty({ example: 'repas' }) id!: string;
+  @ApiProperty({ example: 'Un repas' }) label!: string;
+  @ApiProperty({ example: '🍽️' }) emoji!: string;
+  @ApiProperty({ example: 'Alléger le matin, le midi ou le soir.' })
+  description!: string;
+  @ApiProperty({
+    type: [CustomChoiceDto],
+    nullable: true,
+    description: 'Créneaux à choisir (catégorie « repas »), sinon null',
+  })
+  slots!: CustomChoiceDto[] | null;
+  @ApiProperty({ example: 'À quel point ?' }) levelsLabel!: string;
+  @ApiProperty({ type: [CustomChoiceDto] }) levels!: CustomChoiceDto[];
+  @ApiProperty({
+    type: [CustomVariantDto],
+    description: 'Toutes les combinaisons réglables, récompense calculée',
+  })
+  variants!: CustomVariantDto[];
+}
+
+export class CustomBuilderDto {
+  @ApiProperty({ description: 'Jours restants = maximum réglable', example: 4 })
+  maxDays!: number;
+  @ApiProperty({ type: [CustomCategoryDto] }) categories!: CustomCategoryDto[];
+}
+
 export class JustResolvedDto {
   @ApiProperty({ example: 'w-soir-3' }) challengeId!: string;
   @ApiProperty({ example: '3 dîners légers cette semaine' }) title!: string;
@@ -102,6 +173,13 @@ export class WeekSectionDto {
     description: 'Les 2 offres si pas encore choisi, sinon null',
   })
   offers!: WeeklyOfferDto[] | null;
+  @ApiProperty({
+    type: CustomBuilderDto,
+    nullable: true,
+    description:
+      'Constructeur du défi sur mesure si pas encore choisi, sinon null',
+  })
+  custom!: CustomBuilderDto | null;
   @ApiProperty({ example: '2026-W30' }) isoWeek!: string;
   @ApiProperty({
     description: 'Jours restants (aujourd’hui inclus)',

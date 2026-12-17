@@ -7,7 +7,7 @@ import { Days, UserBadge, WeeklyChallenge } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BADGES } from '../insights/insights.constants';
 import { SOUVENIR_BADGES } from '../wrap/wrap.constants';
-import { ymd } from '../insights/insights.scoring';
+import { startOfDay, ymd } from '../insights/insights.scoring';
 import {
   descriptionForTarget,
   FLAVOR_POINTS,
@@ -16,9 +16,16 @@ import {
   WeeklyChallengeDef,
   WeeklyFlavor,
   WeeklyKind,
-  weeklyById,
   WEEKLY_CATALOG,
 } from './weekly-catalog.constants';
+import {
+  buildCustomBuilder,
+  challengeDefFor,
+  customFlavor,
+  customRating,
+  isCustomId,
+  parseCustomId,
+} from './custom-challenge';
 import {
   ACCESSIBLE_OFFSET,
   AMBITIOUS_OFFSET,
@@ -150,6 +157,51 @@ export class RewardsService {
     return this.toActiveWeekly(row, days, now);
   }
 
+  // Défi « sur mesure » : l'utilisateur règle famille + niveau + nombre de
+  // jours. Le cran (donc la récompense) est figé ici d'après sa difficulté
+  // relative au niveau du moment — 'free' = trop facile, jouable sans gain.
+  async createCustomWeekly(
+    userId: number,
+    challengeId: string,
+    days: number,
+    now: Date = new Date(),
+  ): Promise<ActiveWeeklyDto> {
+    const { weekStart, weekEnd, isoWeek } = weekBounds(now);
+    const [allDays, weekly] = await Promise.all([
+      this.prisma.days.findMany({ where: { user_id: userId } }),
+      this.prisma.weeklyChallenge.findMany({ where: { user_id: userId } }),
+    ]);
+
+    if (weekly.some((w) => w.iso_week === isoWeek)) {
+      throw new ConflictException('Un défi est déjà choisi cette semaine');
+    }
+    const parsed = parseCustomId(challengeId);
+    if (!parsed) throw new BadRequestException('Défi sur mesure inconnu');
+    const daysLeft = daysLeftInWeek(now);
+    if (days > daysLeft) {
+      throw new BadRequestException(
+        `Il ne reste que ${daysLeft} jour${daysLeft > 1 ? 's' : ''} cette semaine`,
+      );
+    }
+
+    const flavor = customFlavor(
+      customRating(parsed.level, days, daysLeft),
+      computeElo(weekly, now),
+    );
+    const row = await this.prisma.weeklyChallenge.create({
+      data: {
+        user_id: userId,
+        iso_week: isoWeek,
+        week_start: weekStart,
+        week_end: weekEnd,
+        challenge_id: challengeId,
+        flavor,
+        target: days,
+      },
+    });
+    return this.toActiveWeekly(row, allDays, now);
+  }
+
   // ─── Loading + lazy sync ──────────────────────────────────
 
   private async loadAndSync(userId: number, now: Date): Promise<RewardsState> {
@@ -178,7 +230,7 @@ export class RewardsService {
     const out = [...weekly];
     for (const row of weekly) {
       if (row.status !== 'active') continue;
-      const def = weeklyById(row.challenge_id);
+      const def = challengeDefFor(row.challenge_id, row.target);
       if (!def) continue;
       const elapsed = new Date(row.week_end).getTime() < now.getTime();
       const won = elapsed
@@ -186,13 +238,13 @@ export class RewardsService {
             def,
             row.target,
             days,
-            new Date(row.week_start),
+            this.windowStart(row),
             new Date(row.week_end),
           ).won
         : countQualifyingDays(
             def,
             days,
-            new Date(row.week_start),
+            this.windowStart(row),
             new Date(row.week_end),
             now,
           ) >= row.target;
@@ -385,6 +437,16 @@ export class RewardsService {
     ];
   }
 
+  // Début de la fenêtre de comptage. Catalogue : le lundi (objectif proraté).
+  // Sur mesure : le jour de la création — sinon on pourrait se fabriquer un
+  // défi déjà gagné avec les jours passés de la semaine.
+  private windowStart(row: WeeklyChallenge): Date {
+    const weekStart = new Date(row.week_start);
+    if (!isCustomId(row.challenge_id)) return weekStart;
+    const created = startOfDay(new Date(row.started_at));
+    return created.getTime() > weekStart.getTime() ? created : weekStart;
+  }
+
   private targetFor(def: WeeklyChallengeDef, now: Date): number {
     // Weekend is binary (total 1) — never prorated.
     if (def.kind === 'weekend') return def.total;
@@ -405,7 +467,7 @@ export class RewardsService {
   }
 
   private toJustResolved(row: WeeklyChallenge): JustResolvedDto {
-    const def = weeklyById(row.challenge_id);
+    const def = challengeDefFor(row.challenge_id, row.target);
     return {
       challengeId: row.challenge_id,
       title: def ? titleForTarget(def, row.target) : row.challenge_id,
@@ -432,6 +494,7 @@ export class RewardsService {
       return {
         challenge: this.toActiveWeekly(current, state.days, now),
         offers: null,
+        custom: null,
         isoWeek,
         daysLeft,
         justResolved,
@@ -457,7 +520,8 @@ export class RewardsService {
         rewardPoints: FLAVOR_POINTS[flavor],
       };
     });
-    return { challenge: null, offers, isoWeek, daysLeft, justResolved };
+    const custom = buildCustomBuilder(computeElo(state.weekly, now), daysLeft);
+    return { challenge: null, offers, custom, isoWeek, daysLeft, justResolved };
   }
 
   private buildMonth(state: RewardsState, now: Date) {
@@ -560,13 +624,13 @@ export class RewardsService {
     days: Days[],
     now: Date,
   ): ActiveWeeklyDto {
-    const def = weeklyById(row.challenge_id);
+    const def = challengeDefFor(row.challenge_id, row.target);
     if (!def) throw new BadRequestException('Défi hebdo introuvable');
     const flavor = row.flavor as WeeklyFlavor;
     const live = countQualifyingDays(
       def,
       days,
-      new Date(row.week_start),
+      this.windowStart(row),
       new Date(row.week_end),
       now,
     );
@@ -584,6 +648,7 @@ export class RewardsService {
       prog,
       target: row.target,
       rewardPoints: FLAVOR_POINTS[flavor],
+      custom: isCustomId(row.challenge_id),
       status: row.status,
       startedAt: row.started_at.toISOString(),
     };

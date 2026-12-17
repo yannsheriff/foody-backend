@@ -1,3 +1,5 @@
+import { Days } from '@prisma/client';
+
 // Weekly challenge catalog. Every challenge is "reach N qualifying days within
 // the Monday→Sunday week" (or a single clean weekend) — no consecutive streaks,
 // no sliding windows. Difficulty comes from the metric, the count and the
@@ -37,6 +39,10 @@ export interface WeeklyChallengeDef {
   // Critères explicités à l'utilisateur, affichés sous le titre (surtout pour
   // les mécaniques combo comme « journée sans fausse note »).
   description?: string;
+  // Défi sur mesure uniquement (custom-challenge.ts) : prédicat jour propre,
+  // prioritaire sur le switch par `kind` de qualifiesWeekly. Jamais posé dans
+  // le catalogue.
+  qualifies?: (d: Days) => boolean;
 }
 
 const KIND_LABELS: Record<WeeklyKind, string> = {
@@ -639,7 +645,9 @@ export function descriptionForTarget(
   }
 }
 
-export type WeeklyFlavor = 'accessible' | 'ambitious';
+// 'free' = défi sur mesure trop facile : jouable, mais sans points ni pièces
+// (jamais tiré comme offre).
+export type WeeklyFlavor = 'accessible' | 'ambitious' | 'free';
 
 // Kinds mis en avant par intention d'onboarding — miroir de Intention.kinds
 // (iOS) et src/lib/intention.ts (web). Pondère le tirage (Phase 4, ×2).
@@ -654,6 +662,7 @@ export const INTENTION_KINDS: Record<string, WeeklyKind[]> = {
 export const FLAVOR_POINTS: Record<WeeklyFlavor, number> = {
   accessible: 5,
   ambitious: 10,
+  free: 0,
 };
 
 // Phase 1 static difficulty bands the two offers are drawn from (Phase 4

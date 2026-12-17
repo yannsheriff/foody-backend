@@ -94,6 +94,7 @@ export function isPerfectDay(d: Days): boolean {
 
 // Does a single day satisfy the challenge's metric?
 export function qualifiesWeekly(def: WeeklyChallengeDef, d: Days): boolean {
+  if (def.qualifies) return def.qualifies(d); // défi sur mesure
   switch (def.kind) {
     case 'saisie':
       return isDayFullyTracked(d);

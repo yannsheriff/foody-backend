@@ -184,6 +184,8 @@ export class EconomyService {
     // Défis gagnés → +15 / +25 selon le cran.
     for (const w of weekly) {
       if (w.status !== 'won') continue;
+      // Défi sur mesure « sans récompense » (trop facile) : aucune pièce.
+      if (w.flavor === 'free') continue;
       expected.push({
         reason: 'challenge_won',
         ref: String(w.id),

@@ -12,6 +12,7 @@ import {
   AchievementDto,
   ActiveWeeklyDto,
   CollectionDto,
+  CreateCustomWeeklyDto,
   RewardsDto,
   SelectWeeklyDto,
   SetIntentionDto,
@@ -57,6 +58,31 @@ export class RewardsController {
     @Body() body: SelectWeeklyDto,
   ): Promise<ActiveWeeklyDto> {
     return this.rewards.selectWeekly(req.user.id, body.challengeId);
+  }
+
+  @Post('weekly/custom')
+  @ApiOperation({
+    summary:
+      'Créer son défi de la semaine sur mesure (famille + niveau + jours) — verrouillé jusqu’à dimanche, récompense selon la difficulté',
+  })
+  @ApiResponse({ status: 201, type: ActiveWeeklyDto })
+  @ApiResponse({
+    status: 400,
+    description: 'Défi inconnu, ou plus de jours visés que de jours restants',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Un défi est déjà choisi cette semaine',
+  })
+  createCustomWeekly(
+    @Req() req: AuthedRequest,
+    @Body() body: CreateCustomWeeklyDto,
+  ): Promise<ActiveWeeklyDto> {
+    return this.rewards.createCustomWeekly(
+      req.user.id,
+      body.challengeId,
+      body.days,
+    );
   }
 
   @Post('intention')

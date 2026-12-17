@@ -1,6 +1,7 @@
 import { WeeklyChallenge } from '@prisma/client';
-import { isoWeekOf, weekBounds } from './weekly.progress';
+import { daysLeftInWeek, isoWeekOf, weekBounds } from './weekly.progress';
 import { weeklyById } from './weekly-catalog.constants';
+import { customRating, isCustomId, parseCustomId } from './custom-challenge';
 
 // ELO adaptatif (Phase 4) — fonctions PURES. Jamais affiché, jamais stocké :
 // le niveau est REJOUÉ depuis l'historique des défis hebdo (déterministe,
@@ -57,12 +58,13 @@ export function computeElo(weekly: WeeklyChallenge[], now: Date): number {
     const w = byIso.get(iso);
     if (!w) {
       elo = clamp(elo - ELO_DECAY);
+    } else if (w.flavor === 'free') {
+      // Défi sur mesure sans récompense (trop facile) : neutre, gagné ou perdu
+      // — ni farm d'ELO, ni érosion « semaine sautée ».
     } else if (w.status === 'won') {
       const gain =
         w.flavor === 'ambitious' ? ELO_WIN_AMBITIOUS : ELO_WIN_ACCESSIBLE;
-      // Plancher au rating battu (défi retiré du catalogue : plancher neutre).
-      const beaten = weeklyById(w.challenge_id)?.rating ?? ELO_MIN;
-      elo = clamp(Math.max(elo + gain, beaten));
+      elo = clamp(Math.max(elo + gain, beatenRating(w, elo)));
     } else if (w.status === 'lost') {
       elo = clamp(elo - ELO_LOSS);
     }
@@ -70,4 +72,22 @@ export function computeElo(weekly: WeeklyChallenge[], now: Date): number {
     cursor = new Date(cursor.getTime() + 7 * 86_400_000);
   }
   return elo;
+}
+
+// Plancher au rating battu. Catalogue : le rating du défi (retiré du
+// catalogue → plancher neutre). Sur mesure : sa difficulté au moment du choix,
+// bornée à elo+150 — les offres plafonnent là par construction, un sur-mesure
+// très dur ne doit pas faire sauter le niveau plus haut qu'elles.
+function beatenRating(w: WeeklyChallenge, elo: number): number {
+  if (!isCustomId(w.challenge_id)) {
+    return weeklyById(w.challenge_id)?.rating ?? ELO_MIN;
+  }
+  const parsed = parseCustomId(w.challenge_id);
+  if (!parsed) return ELO_MIN;
+  const rating = customRating(
+    parsed.level,
+    w.target,
+    daysLeftInWeek(new Date(w.started_at)),
+  );
+  return Math.min(rating, elo + AMBITIOUS_OFFSET[1]);
 }
